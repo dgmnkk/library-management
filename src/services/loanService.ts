@@ -1,53 +1,48 @@
-import { loans, persistLoans } from "../storage/loanStorage";
-import { books, persistBooks } from "../storage/bookStorage";
-import { Loan } from "../types";
-import { v4 as uuidv4 } from "uuid";
+import { prisma } from "../db/prisma";
 
-export const getAllLoans = () => Array.from(loans.values());
-
-export const createLoan = (userId: string, bookId: string) => {
-    const book = books.get(bookId);
+export const createLoan = async (userId: string, bookId: string) => {
+    const book = await prisma.book.findUnique({ where: { id: bookId } });
     if (!book) throw new Error("Book not found");
-    if (!book.available) throw new Error("Book is not available");
+    if (!book.available) throw new Error("Book not available");
 
-    const activeLoan = Array.from(loans.values()).find(
-        (loan) => loan.bookId === bookId && loan.status === "ACTIVE"
-    );
-    if (activeLoan) throw new Error("Book already on loan");
+    const loan = await prisma.loan.create({
+        data: {
+            userId,
+            bookId,
+            loanDate: new Date(),
+            status: "ACTIVE"
+        }
+    });
 
-    const id = uuidv4();
-    const newLoan: Loan = {
-        id,
-        userId,
-        bookId,
-        loanDate: new Date(),
-        returnDate: null,
-        status: "ACTIVE"
-    };
-    loans.set(id, newLoan);
-    book.available = false;
-    books.set(bookId, book);
-    persistLoans();
-    persistBooks();
-    return newLoan;
-};
+    await prisma.book.update({
+        where: { id: bookId },
+        data: { available: false }
+    });
 
-export const returnLoan = (id: string) => {
-    const loan = loans.get(id);
-    if (!loan) throw new Error("Loan not found");
-    if (loan.status === "RETURNED") throw new Error("Loan already returned");
-
-    loan.status = "RETURNED";
-    loan.returnDate = new Date();
-    loans.set(id, loan);
-
-    const book = books.get(loan.bookId);
-    if (book) {
-        book.available = true;
-        books.set(book.id, book);
-    }
-
-    persistLoans();
-    persistBooks();
     return loan;
 };
+
+export const returnLoan = async (id: string) => {
+    const loan = await prisma.loan.findUnique({ where: { id } });
+    if (!loan) throw new Error("Loan not found");
+
+    await prisma.loan.update({
+        where: { id },
+        data: {
+            status: "RETURNED",
+            returnDate: new Date()
+        }
+    });
+
+    await prisma.book.update({
+        where: { id: loan.bookId },
+        data: { available: true }
+    });
+};
+
+export const getAllLoans = () => prisma.loan.findMany({
+    include: {
+        user: true,
+        book: true
+    }
+});

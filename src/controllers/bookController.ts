@@ -1,41 +1,31 @@
 import { Request, Response } from "express";
 import * as bookService from "../services/bookService";
-import { bookSchema } from "../schemas/bookSchema";
-import { Book } from "../types";
 
-export const getBooks = (req: Request, res: Response) => {
-    res.json(bookService.getAllBooks());
+export const getBooks = async (req: Request, res: Response) => {
+    const books = await bookService.getAllBooks(); 
+    res.json(books);
 };
 
-export const getBook = (req: Request, res: Response) => {
-    const book = bookService.getBookById(req.params.id as string);
+export const getBook = async (req: Request, res: Response) => {
+    const book = await bookService.getBookById(req.params.id as string);
     if (!book) return res.status(404).json({ message: "Book not found" });
     res.json(book);
 };
 
-export const createBook = (req: Request, res: Response) => {
-    try {
-        const data = bookSchema.parse(req.body);
-        const book = bookService.createBook(data);
-        res.status(201).json(book);
-    } catch (err: any) {
-        res.status(400).json({ message: err.errors || err.message });
-    }
+export const createBook = async (req: Request, res: Response) => {
+    const book = await bookService.createBook(req.body);
+    res.status(201).json(book);
 };
 
-export const updateBook = (req: Request, res: Response) => {
-    try {
-        const data = bookSchema.partial().parse(req.body) as Partial<Book>;
-        const book = bookService.updateBook(req.params.id as string, data);
-        if (!book) return res.status(404).json({ message: "Book not found" });
-        res.json(book);
-    } catch (err: any) {
-        res.status(400).json({ message: err.errors || err.message });
-    }
+export const updateBook = async (req: Request, res: Response) => {
+    const id = req.params.id as string; 
+    const book = await bookService.updateBook(id, req.body);
+    if (!book) return res.status(404).json({ message: "Book not found" });
+    res.json(book);
 };
 
-export const deleteBook = (req: Request, res: Response) => {
-    const success = bookService.deleteBook(req.params.id as string);
+export const deleteBook = async (req: Request, res: Response) => {
+    const success = await bookService.deleteBook(req.params.id as string);
     if (!success) return res.status(404).json({ message: "Book not found" });
     res.status(204).send();
 };

@@ -2,23 +2,20 @@ import { Request, Response } from "express";
 import * as loanService from "../services/loanService";
 import { loanSchema } from "../schemas/loanSchema";
 
-export const getLoans = (req: Request, res: Response) => {
-    res.json(loanService.getAllLoans());
+export const getLoans = async (req: Request, res: Response) => {
+    const loans = await loanService.getAllLoans();
+    res.json(loans);
 };
 
-export const createLoan = (req: Request, res: Response) => {
-    try {
-        const data = loanSchema.parse(req.body);
-        const loan = loanService.createLoan(data.userId, data.bookId);
-        res.status(201).json(loan);
-    } catch (err: any) {
-        res.status(400).json({ message: err.message });
-    }
+export const createLoan = async (req: Request, res: Response) => {
+    const { userId, bookId } = req.body;
+    const loan = await loanService.createLoan(userId, bookId);
+    res.status(201).json(loan);
 };
 
-export const returnLoan = (req: Request, res: Response) => {
+export const returnLoan = async (req: Request, res: Response) => {
     try {
-        const loan = loanService.returnLoan(req.params.id as string);
+        const loan = await loanService.returnLoan(req.params.id as string);
         res.json(loan);
     } catch (err: any) {
         res.status(400).json({ message: err.message });

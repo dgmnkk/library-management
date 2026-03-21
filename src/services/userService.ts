@@ -1,15 +1,34 @@
-import { persistUsers, users } from "../storage/userStorage";
-import { User } from "../types";
-import { v4 as uuidv4 } from "uuid";
+import { prisma } from "../db/prisma";
 
-export const getAllUsers = () => Array.from(users.values());
+export const getAllUsers = () => {
+    return prisma.user.findMany({
+        select: {
+            id: true,
+            name: true,
+            email: true,
+            role: true
+        }
+    });
+};
 
-export const getUserById = (id: string) => users.get(id);
+export const getUserById = (id: string) => {
+    return prisma.user.findUnique({
+        where: { id },
+        select: {
+            id: true,
+            name: true,
+            email: true,
+            role: true
+        }
+    });
+};
 
-export const createUser = (data: Omit<User, "id">) => {
-    const id = uuidv4();
-    const newUser: User = { id, ...data };
-    users.set(id, newUser);
-    persistUsers();
-    return newUser;
+export const createUser = (data: {
+    name: string;
+    email: string;
+    passwordHash: string;
+}) => {
+    return prisma.user.create({
+        data
+    });
 };

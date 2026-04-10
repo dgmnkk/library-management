@@ -7,8 +7,9 @@ export const getLoans = async (req: Request, res: Response) => {
     res.json(loans);
 };
 
-export const createLoan = async (req: Request, res: Response) => {
-    const { userId, bookId } = req.body;
+export const createLoan = async (req: any, res: any) => {
+    const userId = req.user.id;
+    const { bookId } = req.body;
     const loan = await loanService.createLoan(userId, bookId);
     res.status(201).json(loan);
 };

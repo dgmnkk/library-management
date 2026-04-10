@@ -11,6 +11,9 @@ export type User = {
     id: string;
     name: string;
     email: string;
+    avatarUrl?: string | null; 
+    resetToken?: string | null;
+    resetTokenExpires?: Date | null;
 };
 
 export type Loan = {
